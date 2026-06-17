@@ -32,7 +32,6 @@ console.log('Database pool created with PUBLIC URL');
 db.getConnection((err, connection) => {
   if (err) {
     console.error('DATABASE CONNECTION FAILED:', err.message);
-    console.error('Error Code:', err.code);
   } else {
     console.log('DATABASE CONNECTED SUCCESSFULLY');
     connection.release();
@@ -40,78 +39,94 @@ db.getConnection((err, connection) => {
   }
 });
 
-// ============ CREATE TABLES ============
+// ============ CREATE TABLES (URUTAN YANG BENAR) ============
 function createTables() {
-  const tables = [
-    {
-      name: 'users',
-      sql: `CREATE TABLE IF NOT EXISTS users (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        name VARCHAR(100) NOT NULL,
-        email VARCHAR(100) UNIQUE NOT NULL,
-        password VARCHAR(255) NOT NULL,
-        role VARCHAR(20) DEFAULT 'user',
-        gender VARCHAR(10),
-        birthday DATE,
-        weight DOUBLE,
-        height DOUBLE,
-        steps INT DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )`
-    },
-    {
-      name: 'activities',
-      sql: `CREATE TABLE IF NOT EXISTS activities (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT,
-        email VARCHAR(100),
-        activity_type VARCHAR(50),
-        duration INT DEFAULT 0,
-        distance DOUBLE DEFAULT 0,
-        calories INT DEFAULT 0,
-        steps INT DEFAULT 0,
-        route_data TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-      )`
-    },
-    {
-      name: 'water_logs',
-      sql: `CREATE TABLE IF NOT EXISTS water_logs (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT,
-        email VARCHAR(100),
-        amount_ml INT DEFAULT 250,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-      )`
-    },
-    {
-      name: 'daily_history',
-      sql: `CREATE TABLE IF NOT EXISTS daily_history (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT,
-        email VARCHAR(100),
-        record_date DATE,
-        total_steps INT DEFAULT 0,
-        total_calories INT DEFAULT 0,
-        total_distance DOUBLE DEFAULT 0,
-        total_duration INT DEFAULT 0,
-        total_water_ml INT DEFAULT 0,
-        UNIQUE KEY unique_date_user (email, record_date),
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-      )`
-    }
-  ];
+  // 1. BUAT USERS TABLE DULU (karena direferensi oleh tabel lain)
+  const usersTable = `
+    CREATE TABLE IF NOT EXISTS users (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      email VARCHAR(100) UNIQUE NOT NULL,
+      password VARCHAR(255) NOT NULL,
+      role VARCHAR(20) DEFAULT 'user',
+      gender VARCHAR(10),
+      birthday DATE,
+      weight DOUBLE,
+      height DOUBLE,
+      steps INT DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `;
 
-  tables.forEach((table) => {
-    db.query(table.sql, (err) => {
-      if (err) {
-        console.error('Error creating', table.name, 'table:', err.message);
-      } else {
-        console.log(table.name, 'table ready.');
-      }
-    });
+  db.query(usersTable, (err) => {
+    if (err) {
+      console.error('Error creating users table:', err.message);
+      return;
+    }
+    console.log('Users table ready.');
+
+    // 2. SETELAH USERS SELESAI, BUAT TABEL LAIN
+    createOtherTables();
+  });
+}
+
+function createOtherTables() {
+  // Activities table
+  const activitiesTable = `
+    CREATE TABLE IF NOT EXISTS activities (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT,
+      email VARCHAR(100),
+      activity_type VARCHAR(50),
+      duration INT DEFAULT 0,
+      distance DOUBLE DEFAULT 0,
+      calories INT DEFAULT 0,
+      steps INT DEFAULT 0,
+      route_data TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `;
+  db.query(activitiesTable, (err) => {
+    if (err) console.error('Error creating activities table:', err.message);
+    else console.log('Activities table ready.');
+  });
+
+  // Water logs table
+  const waterLogsTable = `
+    CREATE TABLE IF NOT EXISTS water_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT,
+      email VARCHAR(100),
+      amount_ml INT DEFAULT 250,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `;
+  db.query(waterLogsTable, (err) => {
+    if (err) console.error('Error creating water_logs table:', err.message);
+    else console.log('Water_logs table ready.');
+  });
+
+  // Daily history table
+  const dailyHistoryTable = `
+    CREATE TABLE IF NOT EXISTS daily_history (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT,
+      email VARCHAR(100),
+      record_date DATE,
+      total_steps INT DEFAULT 0,
+      total_calories INT DEFAULT 0,
+      total_distance DOUBLE DEFAULT 0,
+      total_duration INT DEFAULT 0,
+      total_water_ml INT DEFAULT 0,
+      UNIQUE KEY unique_date_user (email, record_date),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `;
+  db.query(dailyHistoryTable, (err) => {
+    if (err) console.error('Error creating daily_history table:', err.message);
+    else console.log('Daily_history table ready.');
   });
 }
 
