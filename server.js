@@ -14,50 +14,25 @@ app.use(cors({
 }));
 app.use(express.json());
 
-// ============ KONEKSI DATABASE ============
-let db;
+// ============ KONEKSI DATABASE - PUBLIC URL ============
+const db = mysql.createPool({
+  host: 'caboose.proxy.rlwy.net',
+  user: 'root',
+  password: 'BjVmjUqVVMBXoCrFusxgbCIUSLWoTqyw',
+  database: 'railway',
+  port: 31657,
+  waitForConnections: true,
+  connectionLimit: 5,
+  queueLimit: 0
+});
 
-console.log('Checking environment variables...');
-console.log('DATABASE_URL:', process.env.DATABASE_URL ? 'EXISTS' : 'NOT FOUND');
-console.log('PORT:', PORT);
-
-try {
-  if (process.env.DATABASE_URL) {
-    db = mysql.createPool({
-      uri: process.env.DATABASE_URL,
-      waitForConnections: true,
-      connectionLimit: 5,
-      queueLimit: 0,
-      enableKeepAlive: true,
-      keepAliveInitialDelay: 0
-    });
-    console.log('Database pool created with DATABASE_URL');
-  } else {
-    const dbConfig = {
-      host: process.env.DB_HOST || 'localhost',
-      user: process.env.DB_USER || 'root',
-      password: process.env.DB_PASSWORD || '',
-      database: process.env.DB_NAME || 'healtrack',
-      port: parseInt(process.env.DB_PORT) || 3306,
-      waitForConnections: true,
-      connectionLimit: 5,
-      queueLimit: 0
-    };
-    db = mysql.createPool(dbConfig);
-    console.log('Database pool created with individual config');
-  }
-} catch (error) {
-  console.error('Failed to create database pool:', error.message);
-  process.exit(1);
-}
+console.log('Database pool created with PUBLIC URL');
 
 // Test koneksi
 db.getConnection((err, connection) => {
   if (err) {
     console.error('DATABASE CONNECTION FAILED:', err.message);
     console.error('Error Code:', err.code);
-    console.error('Please check your DATABASE_URL or DB_* variables');
-    // Server tetap jalan meskipun database error
   } else {
     console.log('DATABASE CONNECTED SUCCESSFULLY');
     connection.release();
@@ -149,8 +124,8 @@ function isBcryptHash(str) {
 app.get('/test-env', (req, res) => {
   res.json({
     status: 'ok',
-    database_url: process.env.DATABASE_URL ? 'SET' : 'NOT SET',
-    port: process.env.PORT || 'NOT SET'
+    database: 'PUBLIC URL',
+    host: 'caboose.proxy.rlwy.net:31657'
   });
 });
 
@@ -512,5 +487,4 @@ app.listen(PORT, () => {
   console.log('Server running on port', PORT);
   console.log('Health check: /');
   console.log('DB test: /health/db');
-  console.log('Env test: /test-env');
 });
